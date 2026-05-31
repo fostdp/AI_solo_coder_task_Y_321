@@ -1,0 +1,18 @@
+{
+  "name": "ancient-steelyard-simulator",
+  "version": "1.0.0",
+  "description": "古代杆秤制作模拟全栈应用",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node test/framework.test.js",
+    "test:api": "node test/api.test.js",
+    "init": "node scripts/init-db.js",
+    "clean": "node scripts/clean-db.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "sql.js": "^1.11.0"
+  }
+}

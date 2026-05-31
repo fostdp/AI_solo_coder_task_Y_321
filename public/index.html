@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古代杆秤制作模拟</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"SimSun","STSong",serif;background:#1a1410;color:#e8dcc8;min-height:100vh;overflow-x:hidden}
+.app-title{text-align:center;padding:16px 0 8px;font-size:28px;letter-spacing:6px;color:#d4a856;text-shadow:0 0 10px rgba(212,168,86,.3)}
+.app-subtitle{text-align:center;font-size:13px;color:#8a7a5a;margin-bottom:12px;letter-spacing:3px}
+.main-layout{display:flex;gap:16px;padding:0 20px 20px;max-width:1400px;margin:0 auto}
+.canvas-panel{flex:1;min-width:0}
+.canvas-wrap{background:linear-gradient(135deg,#2a2018,#1e1a12);border:2px solid #3a2e1e;border-radius:12px;padding:12px;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+canvas{display:block;width:100%;border-radius:8px;background:linear-gradient(180deg,#f5ead0,#e8d5b0)}
+.ctrl-panel{width:340px;display:flex;flex-direction:column;gap:12px}
+.card{background:linear-gradient(135deg,#2a2018,#221c14);border:1px solid #3a2e1e;border-radius:10px;padding:16px}
+.card-title{font-size:15px;color:#d4a856;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid #3a2e1e;letter-spacing:2px}
+.form-row{display:flex;align-items:center;margin-bottom:10px;gap:8px}
+.form-label{font-size:13px;color:#b8a880;min-width:80px;white-space:nowrap}
+.form-input{flex:1;background:#1a1410;border:1px solid #3a2e1e;color:#e8dcc8;padding:6px 10px;border-radius:6px;font-size:13px;font-family:inherit}
+.form-input:focus{outline:none;border-color:#d4a856}
+input[type=range]{flex:1;-webkit-appearance:none;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-track{height:6px;background:#3a2e1e;border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:#d4a856;border-radius:50%;margin-top:-6px;box-shadow:0 0 6px rgba(212,168,86,.4)}
+.range-val{min-width:50px;text-align:right;font-size:13px;color:#d4a856;font-weight:bold}
+.btn{padding:8px 16px;border:1px solid #3a2e1e;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,#8b6914,#a07828);color:#fff;border-color:#a07828}
+.btn-primary:hover{background:linear-gradient(135deg,#a07828,#b8903a);box-shadow:0 0 10px rgba(212,168,86,.3)}
+.btn-secondary{background:#2a2018;color:#b8a880}
+.btn-secondary:hover{background:#3a2e1e}
+.btn-danger{background:#3a1a1a;color:#e88080;border-color:#5a2a2a}
+.btn-danger:hover{background:#4a2020}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.info-item{background:#1a1410;border:1px solid #3a2e1e;border-radius:6px;padding:8px 10px}
+.info-label{font-size:11px;color:#8a7a5a;margin-bottom:2px}
+.info-value{font-size:16px;color:#d4a856;font-weight:bold}
+.info-value.balanced{color:#5ab85a}
+.info-value.unbalanced{color:#e88060}
+.snapshot-list{max-height:200px;overflow-y:auto;font-size:12px}
+.snapshot-list::-webkit-scrollbar{width:6px}
+.snapshot-list::-webkit-scrollbar-track{background:#1a1410}
+.snapshot-list::-webkit-scrollbar-thumb{background:#3a2e1e;border-radius:3px}
+.snap-item{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid #2a2018}
+.snap-item:hover{background:#2a2018}
+.scale-select{width:100%;margin-bottom:10px}
+select.form-input{cursor:pointer}
+.toast{position:fixed;top:20px;right:20px;background:linear-gradient(135deg,#8b6914,#a07828);color:#fff;padding:12px 20px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#8a7a5a}
+.legend-item{display:flex;align-items:center;gap:4px}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+@media(max-width:900px){.main-layout{flex-direction:column}.ctrl-panel{width:100%}}
+.modal{display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+.modal.show{display:flex;align-items:center;justify-content:center}
+.modal-content{background:linear-gradient(135deg,#2a2018,#1e1a12);border:2px solid #3a2e1e;border-radius:12px;max-width:760px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.7);animation:modalIn .3s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.modal-header{padding:16px 20px;border-bottom:1px solid #3a2e1e;display:flex;justify-content:space-between;align-items:center}
+.modal-title{font-size:18px;color:#d4a856;letter-spacing:3px}
+.modal-close{color:#8a7a5a;font-size:28px;font-weight:bold;cursor:pointer;line-height:1;transition:color .2s}
+.modal-close:hover{color:#d4a856}
+.modal-body{padding:20px}
+.curve-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.curve-stat{background:#1a1410;border:1px solid #3a2e1e;border-radius:8px;padding:10px;text-align:center}
+.curve-stat-label{display:block;font-size:11px;color:#8a7a5a;margin-bottom:4px}
+.curve-stat-value{font-size:16px;color:#d4a856;font-weight:bold}
+#curveCanvas{display:block;width:100%;border-radius:8px;background:linear-gradient(180deg,#f5ead0,#e8d5b0)}
+</style>
+</head>
+<body>
+<div class="app-title">⚖ 古代杆秤制作模拟</div>
+<div class="app-subtitle">简化杠杆力矩模型 · 实时称重动画</div>
+<div class="main-layout">
+<div class="canvas-panel">
+<div class="canvas-wrap">
+<canvas id="scaleCanvas" width="900" height="580"></canvas>
+</div>
+<div class="legend">
+<div class="legend-item"><div class="legend-dot" style="background:#6b3a1a"></div>秤杆</div>
+<div class="legend-item"><div class="legend-dot" style="background:#888"></div>秤砣</div>
+<div class="legend-item"><div class="legend-dot" style="background:#c4943c"></div>提纽</div>
+<div class="legend-item"><div class="legend-dot" style="background:#5a3a1a"></div>秤盘</div>
+<div class="legend-item"><div class="legend-dot" style="background:#e85050"></div>被称物</div>
+<div class="legend-item"><div class="legend-dot" style="background:#5ab85a"></div>平衡指示</div>
+</div>
+</div>
+<div class="ctrl-panel">
+<div class="card">
+<div class="card-title">📐 秤具选择</div>
+<select id="scaleSelect" class="form-input scale-select"></select>
+<div class="btn-row">
+<button class="btn btn-primary" id="btnNewScale">新建秤具</button>
+<button class="btn btn-danger" id="btnDeleteScale">删除</button>
+</div>
+</div>
+<div class="card">
+<div class="card-title">🔧 秤杆参数</div>
+<div class="form-row">
+<span class="form-label">秤杆名称</span>
+<input type="text" id="scaleName" class="form-input" value="标准杆秤">
+</div>
+<div class="form-row">
+<span class="form-label">杆长(cm)</span>
+<input type="range" id="beamLength" min="50" max="200" value="100" step="1">
+<span class="range-val" id="beamLengthVal">100</span>
+</div>
+<div class="form-row">
+<span class="form-label">提纽位(cm)</span>
+<input type="range" id="fulcrumPos" min="5" max="50" value="20" step="1">
+<span class="range-val" id="fulcrumPosVal">20</span>
+</div>
+<div class="form-row">
+<span class="form-label">秤砣重(kg)</span>
+<input type="range" id="cwWeight" min="0.1" max="3" value="0.5" step="0.05">
+<span class="range-val" id="cwWeightVal">0.50</span>
+</div>
+<div class="form-row">
+<span class="form-label">杆重(kg)</span>
+<input type="range" id="beamMass" min="0.05" max="2" value="0.3" step="0.05">
+<span class="range-val" id="beamMassVal">0.30</span>
+</div>
+<div class="form-row">
+<span class="form-label">量程(kg)</span>
+<input type="range" id="maxCap" min="1" max="30" value="5" step="0.5">
+<span class="range-val" id="maxCapVal">5.0</span>
+</div>
+<div class="form-row">
+<span class="form-label">刻度数</span>
+<input type="range" id="gradCount" min="5" max="50" value="10" step="1">
+<span class="range-val" id="gradCountVal">10</span>
+</div>
+<div class="form-row">
+<span class="form-label">杆刚度</span>
+<input type="range" id="beamElastic" min="1000" max="30000" value="10000" step="500">
+<span class="range-val" id="beamElasticVal">10000</span>
+</div>
+<div class="btn-row" style="margin-top:4px">
+<button class="btn btn-primary" id="btnSaveScale">保存参数</button>
+<button class="btn btn-secondary" id="btnErrorCurve">误差曲线</button>
+</div>
+</div>
+<div class="card">
+<div class="card-title">⚖ 称重操作</div>
+<div class="form-row">
+<span class="form-label">物重(kg)</span>
+<input type="range" id="itemWeight" min="0" max="5" value="0" step="0.01">
+<span class="range-val" id="itemWeightVal">0.00</span>
+</div>
+<div class="form-row">
+<span class="form-label">砣位(cm)</span>
+<input type="range" id="cwPosition" min="0" max="80" value="0" step="0.1">
+<span class="range-val" id="cwPositionVal">0.0</span>
+</div>
+<div class="btn-row" style="margin-top:4px">
+<button class="btn btn-primary" id="btnSnap">📸 保存快照</button>
+<button class="btn btn-secondary" id="btnAutoBalance">自动平衡</button>
+</div>
+</div>
+<div class="card">
+<div class="card-title">📊 实时计算</div>
+<div class="info-grid">
+<div class="info-item"><div class="info-label">物重力矩</div><div class="info-value" id="infoTorqueItem">0.00</div></div>
+<div class="info-item"><div class="info-label">砣重力矩</div><div class="info-value" id="infoTorqueCw">0.00</div></div>
+<div class="info-item"><div class="info-label">杆重力矩</div><div class="info-value" id="infoTorqueBeam">0.00</div></div>
+<div class="info-item"><div class="info-label">净力矩</div><div class="info-value" id="infoNetTorque">0.00</div></div>
+<div class="info-item"><div class="info-label">秤量读数</div><div class="info-value" id="infoMeasured">0.00 kg</div></div>
+<div class="info-item"><div class="info-label">称量精度</div><div class="info-value" id="infoAccuracy">0.00%</div></div>
+<div class="info-item"><div class="info-label">感量</div><div class="info-value" id="infoSensitivity">0.000 kg</div></div>
+<div class="info-item"><div class="info-label">状态</div><div class="info-value unbalanced" id="infoStatus">不平衡</div></div>
+</div>
+</div>
+<div class="card">
+<div class="card-title">� 误差分解</div>
+<div class="info-grid">
+<div class="info-item"><div class="info-label">刻度间距</div><div class="info-value" id="infoScaleSpacing">0.0 cm</div></div>
+<div class="info-item"><div class="info-label">视差误差</div><div class="info-value" id="infoParallax">0.000 kg</div></div>
+<div class="info-item"><div class="info-label">杆弯曲误差</div><div class="info-value" id="infoDeflection">0.000 kg</div></div>
+<div class="info-item"><div class="info-label">总误差</div><div class="info-value" id="infoAbsError">0.000 kg</div></div>
+</div>
+</div>
+<div class="card">
+<div class="card-title">� 称重快照</div>
+<div class="snapshot-list" id="snapshotList">
+<div style="color:#5a4a3a;text-align:center;padding:20px;font-size:12px">暂无快照</div>
+</div>
+</div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="curveModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span class="modal-title">📈 误差曲线分析</span>
+            <span class="modal-close" id="closeModal">&times;</span>
+        </div>
+        <div class="modal-body">
+            <canvas id="curveCanvas" width="700" height="400"></canvas>
+            <div class="curve-stats">
+                <div class="curve-stat"><span class="curve-stat-label">最大误差</span><span class="curve-stat-value" id="statMaxError">0.000 kg</span></div>
+                <div class="curve-stat"><span class="curve-stat-label">平均误差</span><span class="curve-stat-value" id="statAvgError">0.000 kg</span></div>
+                <div class="curve-stat"><span class="curve-stat-label">非线性度</span><span class="curve-stat-value" id="statNonlinearity">0.000</span></div>
+                <div class="curve-stat"><span class="curve-stat-label">满量程误差</span><span class="curve-stat-value" id="statFullScale">0.00%</span></div>
+            </div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#d4a856"></div>绝对误差</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#e88060"></div>视差误差</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#5ab8b8"></div>挠度误差</div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="/common/balance-framework.js"></script>
+<script>
+const canvas = document.getElementById('scaleCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+let currentScaleId = null;
+let scales = [];
+let snapshots = [];
+let animAngle = 0;
+let targetAngle = 0;
+let animTime = 0;
+let particleEffects = [];
+let balance = null;
+
+const controls = {
+    beamLength: document.getElementById('beamLength'),
+    fulcrumPos: document.getElementById('fulcrumPos'),
+    cwWeight: document.getElementById('cwWeight'),
+    beamMass: document.getElementById('beamMass'),
+    maxCap: document.getElementById('maxCap'),
+    itemWeight: document.getElementById('itemWeight'),
+    cwPosition: document.getElementById('cwPosition'),
+    scaleName: document.getElementById('scaleName'),
+    scaleSelect: document.getElementById('scaleSelect'),
+    gradCount: document.getElementById('gradCount'),
+    beamElastic: document.getElementById('beamElastic')
+};
+
+function getParams() {
+    return {
+        beam_length: parseFloat(controls.beamLength.value),
+        fulcrum_position: parseFloat(controls.fulcrumPos.value),
+        counterweight_weight: parseFloat(controls.cwWeight.value),
+        beam_mass: parseFloat(controls.beamMass.value),
+        max_capacity: parseFloat(controls.maxCap.value),
+        item_weight: parseFloat(controls.itemWeight.value),
+        counterweight_position: parseFloat(controls.cwPosition.value),
+        graduation_count: parseInt(controls.gradCount.value),
+        beam_elasticity: parseFloat(controls.beamElastic.value)
+    };
+}
+
+function ensureBalance() {
+    if (!balance) {
+        balance = new AncientBalance(getParams());
+    }
+    return balance;
+}
+
+function calculate(p) {
+    const b = ensureBalance();
+    b.updateConfig(p);
+    return b.calculate(p.item_weight, p.counterweight_position);
+}
+
+let lastCalcResult = null;
+let lastCalcParams = null;
+
+function updateUI() {
+    const p = getParams();
+    const r = calculate(p);
+    lastCalcResult = r;
+    lastCalcParams = p;
+    document.getElementById('beamLengthVal').textContent = p.beam_length;
+    document.getElementById('fulcrumPosVal').textContent = p.fulcrum_position;
+    document.getElementById('cwWeightVal').textContent = p.counterweight_weight.toFixed(2);
+    document.getElementById('beamMassVal').textContent = p.beam_mass.toFixed(2);
+    document.getElementById('maxCapVal').textContent = p.max_capacity.toFixed(1);
+    document.getElementById('gradCountVal').textContent = p.graduation_count;
+    document.getElementById('beamElasticVal').textContent = p.beam_elasticity;
+    document.getElementById('itemWeightVal').textContent = p.item_weight.toFixed(2);
+    document.getElementById('cwPositionVal').textContent = p.counterweight_position.toFixed(1);
+    document.getElementById('infoTorqueItem').textContent = r.torque_item.toFixed(2);
+    document.getElementById('infoTorqueCw').textContent = r.torque_cw.toFixed(2);
+    document.getElementById('infoTorqueBeam').textContent = r.torque_beam.toFixed(2);
+    document.getElementById('infoNetTorque').textContent = r.net_torque.toFixed(3);
+    document.getElementById('infoMeasured').textContent = r.measured_weight.toFixed(3) + ' kg';
+    document.getElementById('infoAccuracy').textContent = Math.max(0, r.accuracy).toFixed(1) + '%';
+    document.getElementById('infoSensitivity').textContent = r.sensitivity.toFixed(4) + ' kg';
+    document.getElementById('infoScaleSpacing').textContent = r.scale_spacing.toFixed(1) + ' cm';
+    document.getElementById('infoParallax').textContent = r.parallax_error.toFixed(4) + ' kg';
+    document.getElementById('infoDeflection').textContent = r.deflection_error.toFixed(4) + ' kg';
+    document.getElementById('infoAbsError').textContent = r.abs_error.toFixed(4) + ' kg';
+    const statusEl = document.getElementById('infoStatus');
+    if (r.is_balanced) {
+        statusEl.textContent = '⚖ 平衡';
+        statusEl.className = 'info-value balanced';
+    } else {
+        statusEl.textContent = r.net_torque > 0 ? '↶ 左偏' : '↷ 右偏';
+        statusEl.className = 'info-value unbalanced';
+    }
+    controls.itemWeight.max = p.max_capacity;
+    const maxCwPos = p.beam_length - p.fulcrum_position;
+    controls.cwPosition.max = maxCwPos;
+    targetAngle = r.beam_angle;
+}
+
+function drawWoodTexture(x, y, w, h, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle * Math.PI / 180);
+    const grad = ctx.createLinearGradient(-w/2, -h/2, -w/2, h/2);
+    grad.addColorStop(0, '#8b5e3c');
+    grad.addColorStop(0.2, '#a0724a');
+    grad.addColorStop(0.5, '#b8844e');
+    grad.addColorStop(0.8, '#a0724a');
+    grad.addColorStop(1, '#7a4e2e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    const r = h * 0.4;
+    ctx.moveTo(-w/2 + r, -h/2);
+    ctx.lineTo(w/2 - r, -h/2);
+    ctx.quadraticCurveTo(w/2, -h/2, w/2, -h/2 + r);
+    ctx.lineTo(w/2, h/2 - r);
+    ctx.quadraticCurveTo(w/2, h/2, w/2 - r, h/2);
+    ctx.lineTo(-w/2 + r, h/2);
+    ctx.quadraticCurveTo(-w/2, h/2, -w/2, h/2 - r);
+    ctx.lineTo(-w/2, -h/2 + r);
+    ctx.quadraticCurveTo(-w/2, -h/2, -w/2 + r, -h/2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#5a3820';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,56,32,0.15)';
+    ctx.lineWidth = 0.5;
+    for (let i = -w/2 + 15; i < w/2; i += 18) {
+        ctx.beginPath();
+        ctx.moveTo(i, -h/2 + 2);
+        ctx.lineTo(i + 3, h/2 - 2);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function drawRope(x1, y1, x2, y2, thickness) {
+    ctx.save();
+    ctx.strokeStyle = '#8b7355';
+    ctx.lineWidth = thickness || 3;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    const midX = (x1 + x2) / 2;
+    const sag = Math.abs(x2 - x1) * 0.08 + 5;
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(midX, Math.max(y1, y2) + sag, x2, y2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(160,130,90,0.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(midX, Math.max(y1, y2) + sag, x2, y2);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawPan(cx, cy, angle, weight) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const panW = 50;
+    const panH = 12;
+    ctx.fillStyle = '#5a3a1a';
+    ctx.beginPath();
+    ctx.ellipse(0, 6, panW/2, panH/2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3a2210';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.strokeStyle = '#6b4e2a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-panW/2, 0);
+    ctx.lineTo(0, -8);
+    ctx.lineTo(panW/2, 0);
+    ctx.stroke();
+    if (weight > 0) {
+        const sz = Math.min(10 + weight * 6, 30);
+        ctx.fillStyle = '#e85050';
+        ctx.beginPath();
+        ctx.arc(0, 2, sz/2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#c03030';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 9px SimSun';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(weight.toFixed(1), 0, 2);
+    }
+    ctx.restore();
+}
+
+function drawCounterweight(cx, cy, weight) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const sz = 16 + weight * 10;
+    const grad = ctx.createRadialGradient(-sz*0.15, -sz*0.15, 0, 0, 0, sz);
+    grad.addColorStop(0, '#aaa');
+    grad.addColorStop(0.5, '#777');
+    grad.addColorStop(1, '#444');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, sz*0.3, sz, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.beginPath();
+    ctx.arc(-sz*0.25, sz*0.1, sz*0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ddd';
+    ctx.font = 'bold 10px SimSun';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(weight.toFixed(2), 0, sz*0.3);
+    ctx.fillStyle = '#666';
+    ctx.beginPath();
+    ctx.arc(0, -2, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawGraduation(fulcrumX, fulcrumY, beamLen, fulcrumPos, maxCap, angle, cwWeight, graduationCount) {
+    ctx.save();
+    ctx.translate(fulcrumX, fulcrumY);
+    ctx.rotate(angle * Math.PI / 180);
+    const scale = 4.5;
+    const rightLen = (beamLen - fulcrumPos) * scale;
+    const numMajor = Math.min(graduationCount || 10, 20);
+    const marks = Math.floor(numMajor / 5) || 1;
+    const numMinor = 5;
+    const majorStep = rightLen / numMajor;
+    const minorStep = majorStep / numMinor;
+    ctx.strokeStyle = '#3a2210';
+    ctx.fillStyle = '#3a2210';
+    ctx.font = '9px SimSun';
+    ctx.textAlign = 'center';
+    for (let i = 0; i <= numMajor; i++) {
+        const x = i * majorStep;
+        const isMajor = i % marks === 0;
+        ctx.lineWidth = isMajor ? 1.5 : 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x, isMajor ? -8 : -5);
+        ctx.lineTo(x, isMajor ? 8 : 5);
+        ctx.stroke();
+        if (isMajor) {
+            const weightAtMark = (i / numMajor) * maxCap;
+            ctx.save();
+            ctx.translate(x, 18);
+            ctx.rotate(-angle * Math.PI / 180);
+            ctx.fillText(weightAtMark.toFixed(1), 0, 0);
+            ctx.restore();
+        }
+        if (i < numMajor) {
+            for (let j = 1; j < numMinor; j++) {
+                const mx = x + j * minorStep;
+                ctx.lineWidth = 0.4;
+                ctx.beginPath();
+                ctx.moveTo(mx, -3);
+                ctx.lineTo(mx, 3);
+                ctx.stroke();
+            }
+        }
+    }
+    const leftLen = fulcrumPos * scale;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-leftLen, -6);
+    ctx.lineTo(-leftLen, 6);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(-leftLen, 18);
+    ctx.rotate(-angle * Math.PI / 180);
+    ctx.fillText('盘', 0, 0);
+    ctx.restore();
+    ctx.restore();
+}
+
+function drawFulcrumHook(cx, cy) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#c4943c';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8b6914';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#a07828';
+    ctx.beginPath();
+    ctx.moveTo(-5, -2);
+    ctx.lineTo(0, -12);
+    ctx.lineTo(5, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#8b6914';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#d4a856';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function addParticles(x, y, color) {
+    for (let i = 0; i < 8; i++) {
+        particleEffects.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 3,
+            vy: -Math.random() * 3 - 1,
+            life: 1,
+            color
+        });
+    }
+}
+
+function updateParticles() {
+    for (let i = particleEffects.length - 1; i >= 0; i--) {
+        const p = particleEffects[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.life -= 0.02;
+        if (p.life <= 0) particleEffects.splice(i, 1);
+    }
+}
+
+function drawParticles() {
+    for (const p of particleEffects) {
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+function drawBackground() {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#f5ead0');
+    grad.addColorStop(0.3, '#efe0c8');
+    grad.addColorStop(1, '#e0d0a8');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(139,105,20,0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < W; i += 40) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, H);
+        ctx.stroke();
+    }
+    for (let j = 0; j < H; j += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, j);
+        ctx.lineTo(W, j);
+        ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(139,105,20,0.06)';
+    ctx.font = '60px SimSun';
+    ctx.textAlign = 'center';
+    ctx.fillText('杆', W * 0.15, H * 0.5);
+    ctx.fillText('秤', W * 0.85, H * 0.5);
+}
+
+function drawSupportBeam() {
+    ctx.save();
+    ctx.fillStyle = '#5a3a1a';
+    ctx.fillRect(W/2 - 60, 0, 120, 20);
+    const grad = ctx.createLinearGradient(W/2 - 60, 0, W/2 + 60, 0);
+    grad.addColorStop(0, '#6b4e2a');
+    grad.addColorStop(0.5, '#7a5a34');
+    grad.addColorStop(1, '#6b4e2a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(W/2 - 55, 15, 110, 15);
+    ctx.restore();
+}
+
+let prevBalanced = false;
+
+function draw() {
+    const p = getParams();
+    const r = calculate(p);
+    animAngle += (targetAngle - animAngle) * 0.08;
+    animTime += 0.02;
+    const angle = animAngle;
+    const scale = 4.5;
+    const fulcrumX = W * 0.38;
+    const fulcrumY = 160;
+    const leftLen = p.fulcrum_position * scale;
+    const rightLen = (p.beam_length - p.fulcrum_position) * scale;
+    const beamH = 14;
+
+    ctx.clearRect(0, 0, W, H);
+    drawBackground();
+    drawSupportBeam();
+    drawRope(W/2, 30, fulcrumX, fulcrumY - 12, 3);
+    drawFulcrumHook(fulcrumX, fulcrumY);
+
+    ctx.save();
+    ctx.translate(fulcrumX, fulcrumY);
+    ctx.rotate(angle * Math.PI / 180);
+    const beamVisualLen = leftLen + rightLen;
+    drawWoodTexture(0, 0, beamVisualLen, beamH, 0);
+
+    const cwScreenX = p.counterweight_position * scale;
+    const cwRopeLen = 40 + p.counterweight_weight * 20;
+    ctx.strokeStyle = '#6b4e2a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cwScreenX, beamH/2);
+    ctx.lineTo(cwScreenX, beamH/2 + cwRopeLen);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cwScreenX, beamH/2 + cwRopeLen);
+    ctx.rotate(-angle * Math.PI / 180);
+    drawCounterweight(0, 0, p.counterweight_weight);
+    ctx.restore();
+
+    const panRopeLen = 35;
+    ctx.strokeStyle = '#6b4e2a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-leftLen, beamH/2);
+    ctx.lineTo(-leftLen, beamH/2 + panRopeLen);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(-leftLen, beamH/2 + panRopeLen);
+    ctx.rotate(-angle * Math.PI / 180);
+    drawPan(0, 0, angle, p.item_weight);
+    ctx.restore();
+
+    drawGraduation(0, 0, p.beam_length, p.fulcrum_position, p.max_capacity, 0, p.counterweight_weight, p.graduation_count);
+    ctx.restore();
+
+    if (r.is_balanced && !prevBalanced) {
+        addParticles(fulcrumX, fulcrumY, '#5ab85a');
+        addParticles(fulcrumX, fulcrumY, '#d4a856');
+    }
+    prevBalanced = r.is_balanced;
+    updateParticles();
+    drawParticles();
+
+    if (r.is_balanced) {
+        const glowAlpha = 0.3 + 0.15 * Math.sin(animTime * 3);
+        ctx.save();
+        ctx.fillStyle = `rgba(90,184,90,${glowAlpha})`;
+        ctx.beginPath();
+        ctx.arc(fulcrumX, fulcrumY, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    drawInfoOverlay(p, r, fulcrumX, fulcrumY, leftLen, rightLen, angle);
+    requestAnimationFrame(draw);
+}
+
+function drawInfoOverlay(p, r, fulcrumX, fulcrumY, leftLen, rightLen, angle) {
+    const baseY = H - 90;
+    ctx.save();
+    ctx.fillStyle = 'rgba(30,26,18,0.75)';
+    ctx.beginPath();
+    const bx = 30, by = baseY, bw = W - 60, bh = 75;
+    ctx.moveTo(bx + 10, by);
+    ctx.lineTo(bx + bw - 10, by);
+    ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + 10);
+    ctx.lineTo(bx + bw, by + bh - 10);
+    ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - 10, by + bh);
+    ctx.lineTo(bx + 10, by + bh);
+    ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - 10);
+    ctx.lineTo(bx, by + 10);
+    ctx.quadraticCurveTo(bx, by, bx + 10, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(212,168,86,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.font = '13px SimSun';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#b8a880';
+    const col1 = 50, col2 = 250, col3 = 500, col4 = 700;
+    const row1 = baseY + 25, row2 = baseY + 55;
+
+    ctx.fillText(`物重: ${p.item_weight.toFixed(2)} kg`, col1, row1);
+    ctx.fillText(`砣位: ${p.counterweight_position.toFixed(1)} cm`, col1, row2);
+    ctx.fillText(`秤量读数: ${r.measured_weight.toFixed(3)} kg`, col2, row1);
+    ctx.fillText(`精度: ${Math.max(0, r.accuracy).toFixed(1)}%`, col2, row2);
+    ctx.fillText(`感量: ${r.sensitivity.toFixed(4)} kg`, col3, row1);
+    ctx.fillText(`净力矩: ${r.net_torque.toFixed(3)}`, col3, row2);
+
+    ctx.font = 'bold 14px SimSun';
+    if (r.is_balanced) {
+        ctx.fillStyle = '#5ab85a';
+        ctx.fillText('⚖ 平衡', col4, row1);
+    } else {
+        ctx.fillStyle = '#e88060';
+        ctx.fillText(r.net_torque > 0 ? '↶ 左偏' : '↷ 右偏', col4, row1);
+    }
+    ctx.font = '12px SimSun';
+    ctx.fillStyle = '#8a7a5a';
+    ctx.fillText(`偏角: ${r.beam_angle.toFixed(1)}°`, col4, row2);
+    ctx.restore();
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+async function api(method, url, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(url, opts);
+    return res.json();
+}
+
+async function loadScales() {
+    scales = await api('GET', '/api/scales');
+    const sel = controls.scaleSelect;
+    sel.innerHTML = '';
+    scales.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name;
+        sel.appendChild(opt);
+    });
+    if (scales.length > 0 && !currentScaleId) {
+        selectScale(scales[0].id);
+    } else if (currentScaleId) {
+        sel.value = currentScaleId;
+    }
+}
+
+function selectScale(id) {
+    currentScaleId = id;
+    const s = scales.find(x => x.id === id);
+    if (s) {
+        controls.scaleName.value = s.name;
+        controls.beamLength.value = s.beam_length;
+        controls.fulcrumPos.value = s.fulcrum_position;
+        controls.cwWeight.value = s.counterweight_weight;
+        controls.beamMass.value = s.beam_mass;
+        controls.maxCap.value = s.max_capacity;
+        controls.gradCount.value = s.graduation_count || 10;
+        controls.beamElastic.value = s.beam_elasticity || 10000;
+        controls.scaleSelect.value = id;
+        balance = new AncientBalance(getParams());
+        updateUI();
+        loadSnapshots();
+    }
+}
+
+async function loadSnapshots() {
+    if (!currentScaleId) return;
+    snapshots = await api('GET', `/api/snapshots?scale_id=${currentScaleId}`);
+    renderSnapshots();
+}
+
+function renderSnapshots() {
+    const list = document.getElementById('snapshotList');
+    if (snapshots.length === 0) {
+        list.innerHTML = '<div style="color:#5a4a3a;text-align:center;padding:20px;font-size:12px">暂无快照</div>';
+        return;
+    }
+    list.innerHTML = snapshots.map(s => `
+        <div class="snap-item">
+            <span>${s.item_weight.toFixed(2)}kg → ${s.measured_weight.toFixed(3)}kg ${s.is_balanced ? '⚖' : '⋅'}</span>
+            <span style="display:flex;gap:4px;align-items:center">
+                <span style="color:#5a4a3a;font-size:11px">${s.created_at || ''}</span>
+                <button class="btn btn-danger" style="padding:2px 6px;font-size:10px" onclick="deleteSnapshot(${s.id})">✕</button>
+            </span>
+        </div>
+    `).join('');
+}
+
+async function deleteSnapshot(id) {
+    await api('DELETE', `/api/snapshots/${id}`);
+    loadSnapshots();
+}
+
+Object.values(controls).forEach(el => {
+    if (el.type === 'range') {
+        el.addEventListener('input', updateUI);
+    }
+});
+
+controls.scaleSelect.addEventListener('change', () => {
+    selectScale(parseInt(controls.scaleSelect.value));
+});
+
+document.getElementById('btnSaveScale').addEventListener('click', async () => {
+    if (!currentScaleId) return;
+    await api('PUT', `/api/scales/${currentScaleId}`, {
+        name: controls.scaleName.value,
+        beam_length: parseFloat(controls.beamLength.value),
+        fulcrum_position: parseFloat(controls.fulcrumPos.value),
+        counterweight_weight: parseFloat(controls.cwWeight.value),
+        beam_mass: parseFloat(controls.beamMass.value),
+        max_capacity: parseFloat(controls.maxCap.value),
+        graduation_count: parseInt(controls.gradCount.value),
+        beam_elasticity: parseFloat(controls.beamElastic.value)
+    });
+    showToast('秤具参数已保存');
+    loadScales();
+});
+
+document.getElementById('btnNewScale').addEventListener('click', async () => {
+    const result = await api('POST', '/api/scales', {
+        name: controls.scaleName.value || '新杆秤',
+        beam_length: parseFloat(controls.beamLength.value),
+        fulcrum_position: parseFloat(controls.fulcrumPos.value),
+        counterweight_weight: parseFloat(controls.cwWeight.value),
+        beam_mass: parseFloat(controls.beamMass.value),
+        max_capacity: parseFloat(controls.maxCap.value),
+        graduation_count: parseInt(controls.gradCount.value),
+        beam_elasticity: parseFloat(controls.beamElastic.value)
+    });
+    showToast('新秤具已创建');
+    await loadScales();
+    selectScale(result.id);
+});
+
+document.getElementById('btnDeleteScale').addEventListener('click', async () => {
+    if (!currentScaleId || scales.length <= 1) {
+        showToast('至少保留一个秤具');
+        return;
+    }
+    await api('DELETE', `/api/scales/${currentScaleId}`);
+    currentScaleId = null;
+    await loadScales();
+    if (scales.length > 0) selectScale(scales[0].id);
+    showToast('秤具已删除');
+});
+
+document.getElementById('btnSnap').addEventListener('click', async () => {
+    if (!currentScaleId) return;
+    const p = getParams();
+    const r = calculate(p);
+    await api('POST', '/api/snapshots', {
+        scale_id: currentScaleId,
+        item_weight: p.item_weight,
+        counterweight_position: p.counterweight_position,
+        measured_weight: r.measured_weight,
+        accuracy: r.accuracy,
+        sensitivity: r.sensitivity,
+        beam_angle: r.beam_angle,
+        is_balanced: r.is_balanced,
+        parallax_error: r.parallax_error,
+        deflection_error: r.deflection_error,
+        abs_error: r.abs_error,
+        scale_spacing: r.scale_spacing,
+        net_torque: r.net_torque
+    });
+    addParticles(W * 0.38, 160, '#d4a856');
+    showToast('快照已保存');
+    loadSnapshots();
+});
+
+document.getElementById('btnErrorCurve').addEventListener('click', async () => {
+    const p = getParams();
+    const b = ensureBalance();
+    b.updateConfig(p);
+    const result = b.getErrorCurve(p.max_capacity, 20);
+    curveChartData = result;
+    drawErrorCurve(result);
+    showCurveModal();
+    const saveResult = await api('POST', '/api/error-curves', {
+        scale_id: currentScaleId,
+        name: `刻度${p.graduation_count}格_刚度${p.beam_elasticity}`,
+        curve_data: result.curve,
+        max_error: result.max_error,
+        avg_error: result.avg_error,
+        nonlinearity: result.nonlinearity,
+        full_scale_error: result.full_scale_error,
+        scale_spacing: (p.beam_length - p.fulcrum_position) / p.graduation_count,
+        graduation_count: p.graduation_count,
+        beam_elasticity: p.beam_elasticity
+    });
+    showToast(`最大误差: ${result.max_error.toFixed(4)}kg, 曲线已保存#${saveResult.id}`);
+    console.log('误差曲线数据:', result);
+    await api('POST', '/api/graduation-specs', {
+        scale_id: currentScaleId,
+        graduation_count: p.graduation_count,
+        scale_spacing: (p.beam_length - p.fulcrum_position) / p.graduation_count,
+        division_value: p.max_capacity / p.graduation_count,
+        min_readable: result.curve[0].abs_error || 0.001,
+        max_capacity: p.max_capacity
+    });
+});
+
+document.getElementById('btnAutoBalance').addEventListener('click', () => {
+    const p = getParams();
+    const b = ensureBalance();
+    b.updateConfig(p);
+    const neededCwPos = b.lever.getBalancedPosition(p.item_weight);
+    const maxCwPos = p.beam_length - p.fulcrum_position;
+    const clampedPos = Math.max(0, Math.min(maxCwPos, neededCwPos));
+    animateSlider(controls.cwPosition, clampedPos);
+    showToast('自动平衡中...');
+});
+
+function animateSlider(slider, target) {
+    const start = parseFloat(slider.value);
+    const diff = target - start;
+    const duration = 600;
+    const startTime = performance.now();
+    function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        slider.value = start + diff * eased;
+        updateUI();
+        if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+}
+
+loadScales().then(() => {
+    balance = new AncientBalance(getParams());
+    updateUI();
+});
+draw();
+
+let curveChartData = null;
+
+function drawErrorCurve(curveData) {
+    const cv = document.getElementById('curveCanvas');
+    const c = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const padL = 60, padR = 20, padT = 20, padB = 50;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    c.clearRect(0, 0, W, H);
+    const grad = c.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#f5ead0');
+    grad.addColorStop(1, '#e8d5b0');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, W, H);
+    const maxWeight = Math.max(...curveData.curve.map(p => p.weight));
+    const maxError = Math.max(...curveData.curve.map(p => p.abs_error), ...curveData.curve.map(p => p.parallax_error), ...curveData.curve.map(p => p.deflection_error), 0.01);
+    c.strokeStyle = 'rgba(139,105,20,0.15)';
+    c.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) {
+        const y = padT + (i / 5) * plotH;
+        c.beginPath();
+        c.moveTo(padL, y);
+        c.lineTo(W - padR, y);
+        c.stroke();
+    }
+    for (let i = 0; i <= 5; i++) {
+        const x = padL + (i / 5) * plotW;
+        c.beginPath();
+        c.moveTo(x, padT);
+        c.lineTo(x, H - padB);
+        c.stroke();
+    }
+    c.fillStyle = '#3a2210';
+    c.font = '11px SimSun';
+    c.textAlign = 'right';
+    for (let i = 0; i <= 5; i++) {
+        const y = padT + (i / 5) * plotH;
+        const val = (maxError * (5 - i) / 5).toFixed(3);
+        c.fillText(val, padL - 8, y + 4);
+    }
+    c.textAlign = 'center';
+    for (let i = 0; i <= 5; i++) {
+        const x = padL + (i / 5) * plotW;
+        const val = (maxWeight * i / 5).toFixed(1);
+        c.fillText(val, x, H - padB + 20);
+    }
+    c.fillStyle = '#3a2210';
+    c.font = 'bold 12px SimSun';
+    c.textAlign = 'center';
+    c.fillText('加载重量 (kg)', W / 2, H - 15);
+    c.save();
+    c.translate(18, H / 2);
+    c.rotate(-Math.PI / 2);
+    c.fillText('误差 (kg)', 0, 0);
+    c.restore();
+    function getX(weight) { return padL + (weight / maxWeight) * plotW; }
+    function getY(error) { return padT + plotH - (error / maxError) * plotH; }
+    function drawCurve(data, key, color, lineWidth) {
+        c.strokeStyle = color;
+        c.lineWidth = lineWidth || 2;
+        c.beginPath();
+        data.forEach((p, i) => {
+            const x = getX(p.weight);
+            const y = getY(p[key]);
+            if (i === 0) c.moveTo(x, y);
+            else c.lineTo(x, y);
+        });
+        c.stroke();
+        data.forEach(p => {
+            const x = getX(p.weight);
+            const y = getY(p[key]);
+            c.fillStyle = color;
+            c.beginPath();
+            c.arc(x, y, 3, 0, Math.PI * 2);
+            c.fill();
+        });
+    }
+    drawCurve(curveData.curve, 'deflection_error', '#5ab8b8', 2);
+    drawCurve(curveData.curve, 'parallax_error', '#e88060', 2);
+    drawCurve(curveData.curve, 'abs_error', '#d4a856', 3);
+    document.getElementById('statMaxError').textContent = curveData.max_error.toFixed(4) + ' kg';
+    document.getElementById('statAvgError').textContent = curveData.avg_error.toFixed(4) + ' kg';
+    document.getElementById('statNonlinearity').textContent = curveData.nonlinearity.toFixed(4);
+    document.getElementById('statFullScale').textContent = curveData.full_scale_error.toFixed(2) + '%';
+}
+
+function showCurveModal() {
+    document.getElementById('curveModal').classList.add('show');
+}
+
+function hideCurveModal() {
+    document.getElementById('curveModal').classList.remove('show');
+}
+
+document.getElementById('closeModal').addEventListener('click', hideCurveModal);
+document.getElementById('curveModal').addEventListener('click', (e) => {
+    if (e.target.id === 'curveModal') hideCurveModal();
+});
+</script>
+</body>
+</html>
